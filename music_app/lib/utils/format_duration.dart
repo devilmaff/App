@@ -1,0 +1,32 @@
+String formatDuration(Duration? duration) {
+  if (duration == null || duration.inMilliseconds <= 0) {
+    return '0:00';
+  }
+  final hours = duration.inHours;
+  final minutes = duration.inMinutes.remainder(60);
+  final seconds = duration.inSeconds.remainder(60);
+
+  if (hours > 0) {
+    return '$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+  }
+  return '$minutes:${seconds.toString().padLeft(2, '0')}';
+}
+
+String formatDurationMs(int? milliseconds) {
+  if (milliseconds == null || milliseconds <= 0) {
+    return '0:00';
+  }
+  return formatDuration(Duration(milliseconds: milliseconds));
+}
+
+String formatFileSize(int? bytes) {
+  if (bytes == null || bytes <= 0) return '0 B';
+  const suffixes = ['B', 'KB', 'MB', 'GB'];
+  var i = 0;
+  double size = bytes.toDouble();
+  while (size >= 1024 && i < suffixes.length - 1) {
+    size /= 1024;
+    i++;
+  }
+  return '${size.toStringAsFixed(1)} ${suffixes[i]}';
+}

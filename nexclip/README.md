@@ -1,0 +1,70 @@
+# NEXCLIP — Universal Clipboard Synchronization
+
+**Tagline:** *Your Clipboard. Everywhere.*
+
+NEXCLIP is a cross-platform Flutter monorepo providing local-network, zero-cloud clipboard synchronization between **Android** mobile devices and **Windows** laptops.
+
+## Repository Structure
+
+```text
+nexclip/
+├── shared_core/       # Pure Dart models, WebSocket server/client, UDP LAN discovery, security, loop guard, SQLite schema
+├── android_app/       # Flutter Android companion app (ClipboardManager bridge, mobile_scanner QR, SQLite, M3 UI)
+├── windows_app/       # Flutter Windows desktop host (Win32 FFI clipboard, System Tray, HKCU startup, QR generator, SQLite FFI)
+├── installers/        # Inno Setup Windows installer script (nexclip_windows_setup.iss)
+├── documentation/     # Architecture, setup, network troubleshooting, and security/phase roadmap docs
+└── README.md
+```
+
+## Key Capabilities
+
+- **Bidirectional Local Wi-Fi Sync:** Windows runs a local authenticated WebSocket server (`ws://` or optional `wss://` TLS); Android connects over LAN Wi-Fi and maintains a persistent session with automatic reconnection.
+- **2 GB Streaming File Sharing:** Share documents, videos, APKs, or archives up to `2 GiB` (`2,147,483,648` bytes) in both directions via authenticated HTTP/HTTPS streaming (`/files/upload` and `/files/download/<id>`) with `.part` atomic writes and constant ~64 KB memory usage.
+- **QR Code & Manual Pairing:** Windows renders a QR code containing LAN IP, port, host identity, and high-entropy pairing token; Android scans with camera or enters details manually, or discovers nearby hosts via UDP LAN beacon (`48756`).
+- **Loop & Duplicate Prevention:** `ClipboardSyncGuard` tracks bounded seen message IDs and applies a remote-write suppression window (`3s` SHA-256 content hash check) so copying or syncing never bounces in an infinite loop.
+- **OS-Respectful Clipboard & Single-Instance Integration:**
+  - **Windows:** Native Win32 `GetClipboardSequenceNumber` + `OpenClipboard`/`CF_UNICODETEXT` monitoring, native `Ctrl + V` compatibility, System Tray minimize/notifications (`Shell_NotifyIconW`), single-instance mutex (`Local\NEXCLIP_SingleInstance_Mutex`) that restores the tray window on re-launch, and `HKCU` startup option.
+  - **Android:** Native Kotlin `ClipboardManager` `MethodChannel` (`com.nexclip/clipboard`), respecting Android 10+ background clipboard restrictions (auto-syncs while active/focused + explicit one-tap `Copy & Send` anytime).
+- **Local Privacy & Safeguards:** No cloud servers or external APIs. Includes heuristic sensitive-content detection (passwords, API keys, JWTs, private keys, Luhn payment cards) to pause auto-sync and mask sensitive history items, plus instant device revocation.
+
+## Build & Test Commands
+
+### 1. Shared Core Tests
+```powershell
+cd shared_core
+dart pub get
+dart analyze
+dart test
+```
+
+### 2. Android App & Release APK
+```powershell
+cd android_app
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --release
+```
+Output APK: `android_app/build/app/outputs/flutter-apk/app-release.apk`
+
+### 3. Windows App & Release Executable
+> **Prerequisite:** Visual Studio 2022 (or Build Tools) with **Desktop development with C++** and **Windows 10/11 SDK**.
+```powershell
+cd windows_app
+flutter pub get
+flutter analyze
+flutter test
+flutter build windows --release
+```
+Output executable: `windows_app/build/windows/x64/runner/Release/nexclip.exe`
+
+### 4. Windows Installer (Optional, Inno Setup 6)
+```powershell
+iscc installers\nexclip_windows_setup.iss
+```
+
+## Documentation
+- [Architecture Overview](documentation/ARCHITECTURE.md)
+- [Setup & Usage Guide](documentation/SETUP_GUIDE.md)
+- [Network Troubleshooting](documentation/NETWORK_TROUBLESHOOTING.md)
+- [Security & Phase Roadmap](documentation/SECURITY_AND_PHASES.md)

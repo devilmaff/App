@@ -1,0 +1,52 @@
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+val newBuildDir: Directory =
+    rootProject.layout.buildDirectory
+        .dir("../../build")
+        .get()
+rootProject.layout.buildDirectory.value(newBuildDir)
+
+subprojects {
+    val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
+    project.layout.buildDirectory.value(newSubprojectBuildDir)
+}
+subprojects {
+    project.evaluationDependsOn(":app")
+}
+
+subprojects {
+    tasks.withType<JavaCompile>().configureEach {
+        sourceCompatibility = JavaVersion.VERSION_17.toString()
+        targetCompatibility = JavaVersion.VERSION_17.toString()
+    }
+    if (project.name != "app" && !state.executed) {
+        afterEvaluate {
+            val android = project.extensions.findByName("android")
+            if (android != null) {
+                try {
+                    val getNamespace = android.javaClass.getMethod("getNamespace")
+                    val currentNamespace = getNamespace.invoke(android)
+                    if (currentNamespace == null) {
+                        val setNamespace = android.javaClass.getMethod("setNamespace", String::class.java)
+                        val defaultNamespace = if (project.name.contains("on_audio_query")) {
+                            "com.lucasjosino.on_audio_query"
+                        } else {
+                            "com.vibetune.${project.name.replace('-', '_')}"
+                        }
+                        setNamespace.invoke(android, defaultNamespace)
+                    }
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+}
+
+tasks.register<Delete>("clean") {
+    delete(rootProject.layout.buildDirectory)
+}
